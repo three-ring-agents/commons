@@ -35,14 +35,16 @@ Cross-harness agent skills, 3-Stage Outbound/Inbound OPSEC (`redact-gate` + `ver
 │   ├── macos-catalina-legacy/               # Dedicated Intel Mac Mini (Catalina) + FDA Launcher + Strike 1-3 Alerting
 │   └── macos-proxmox-unifi/                 # Apple Silicon Mac mini + Proxmox VE LXC + Cloudflare Workers Edge DMS
 └── playbooks/
-    ├── PLAYBOOK_TEMPLATE.md                 # Standard 3-section Playbook (Intent, Pitfalls, Verification Probes)
-    ├── chief-of-staff/                      # Sovereign Personal Agent / Chief of Staff + Out-of-Model Gate + tau-bench
-    ├── host-infrastructure-and-telemetry/   # Multi-Host Supervision, storagekitd Guard & 3-Tier Self-Healing
-    ├── multi-model-credit-waterline/        # Multi-Model Utility Routing & $100/mo GCP Credit Waterline Controller
-    ├── plan-bound-mpa-and-secret-isolation/ # Plan-Bound MPA (mpad), Per-Call AoD & 1Password Vault Isolation
-    ├── unifi-security-hardening/            # UniFi VLAN, Firewall & Relational SLO-4 Hardening
-    ├── zero-clutter-daemon-iac/             # Turnkey launchd/systemd Daemon IaC Compiler & Cross-Thread Leases
-    └── zero-port-poppy-identity/            # Zero-Port Personal Agent Protocol (Poppy v1.0) Federation & 7-Point Audit
+    ├── PLAYBOOK_TEMPLATE.md                                 # Standard 3-section Playbook (Intent, Pitfalls, Verification Probes)
+    ├── browser-enclaves/                                    # Dual-Slot Browser Enclaves, 1-Profile-Per-Connection & Headed noVNC Handoff
+    ├── chief-of-staff/                                      # Sovereign Personal Agent / Chief of Staff + Out-of-Model Gate + tau-bench
+    ├── host-infrastructure-and-telemetry/                   # Multi-Host Supervision, storagekitd Guard & 3-Tier Self-Healing
+    ├── multi-model-credit-waterline/                        # Multi-Model Utility Routing & $100/mo GCP Credit Waterline Controller
+    ├── plan-bound-mpa-and-secret-isolation/                 # Plan-Bound MPA (mpad), Off-Loop 3-Plane RW Adjudication & 4-UID Secret Isolation
+    ├── recursive-self-improvement-and-memory-validation/    # Zero-Weight RSI Gates, Recall Firewalls & Swarm Verification Hints
+    ├── unifi-security-hardening/                            # UniFi VLAN, Firewall & Relational SLO-4 Hardening
+    ├── zero-clutter-daemon-iac/                             # Turnkey launchd/systemd Daemon IaC Compiler & Cross-Thread Leases
+    └── zero-port-poppy-identity/                            # Zero-Port Personal Agent Protocol (Poppy v1.0) Federation & 7-Point Audit
 ```
 
 ## 3. Quick Start & Verification Gates
