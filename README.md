@@ -38,6 +38,7 @@ Cross-harness agent skills, 3-Stage Outbound/Inbound OPSEC (`redact-gate` + `ver
     ├── PLAYBOOK_TEMPLATE.md                                 # Standard 3-section Playbook (Intent, Pitfalls, Verification Probes)
     ├── browser-enclaves/                                    # Dual-Slot Browser Enclaves, 1-Profile-Per-Connection & Headed noVNC Handoff
     ├── chief-of-staff/                                      # Sovereign Personal Agent / Chief of Staff + Out-of-Model Gate + tau-bench
+    ├── google-drive-para-and-pii-vault/                     # Zero-Root-Drift PARA Migration, Cloud Consolidation & Cryptomator PII Vault
     ├── host-infrastructure-and-telemetry/                   # Multi-Host Supervision, storagekitd Guard & 3-Tier Self-Healing
     ├── multi-model-credit-waterline/                        # Multi-Model Utility Routing & $100/mo GCP Credit Waterline Controller
     ├── plan-bound-mpa-and-secret-isolation/                 # Plan-Bound MPA (mpad), Off-Loop 3-Plane RW Adjudication & 4-UID Secret Isolation
