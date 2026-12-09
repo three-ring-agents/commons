@@ -97,6 +97,9 @@ When choosing a browser automation and session-isolation architecture (`profiles
 4. **Pure OS-Level VNC / Hardware KVM Automation (No CDP):**
    - *Pros:* Requires zero Chromium debugging ports and works across non-browser native apps.
    - *Cons:* Cannot inspect DOM `activeElement` origin/iframe boundaries (`top_origin != active_frame_origin`) prior to credential injection or harvest structured `Storage.getCookies` jars cleanly without visual scraping brittleness.
+5. **Optional Opt-In Auto-2FA Addon (`ADDON_AUTO_2FA.md`, Default OFF):**
+   - *Pros:* Enables unattended SMS/Email OTP sign-in for explicitly allowlisted low-blast-radius Tier A consumer portals with 4-way fail-closed guardrails (vault/slug allowlist, freshness window, portal keyword match, high-risk action denylist).
+   - *Cons:* Relaxes strict 2FA separation on enabled portals; kept **disabled by default** (`auto_2fa.enabled: false`) and hard-blocked on financial/admin/infra/Tier B profiles so each operator chooses whether to opt in.
 
 ---
 
@@ -106,6 +109,7 @@ When choosing a browser automation and session-isolation architecture (`profiles
   - Chrome DevTools Protocol (`Storage.getCookies`, `Network.getAllCookies`, `Browser.close`, `--remote-debugging-pipe`) and Chromium `--password-store=basic` / `AccountReconcilor` design notes.
   - RFC 6454 (*The Web Origin Concept*) — same-origin iframe containment for pre-injection DOM checks.
 - **Related Commons Playbooks & Skills:**
+  - `playbooks/browser-enclaves/ADDON_AUTO_2FA.md` — Optional opt-in (`default: disabled`) fail-closed SMS/Email Auto-2FA addon & `scripts/verify_auto_2fa_guard.py` probe.
   - `playbooks/plan-bound-mpa-and-secret-isolation/PLAYBOOK.md` — Turn-Boundary Taint Lockout, Plan-Bound MPA, and off-loop 3-plane broker mediation for `browser:*` interactive leases and `Crosshair VLM` verification.
   - `playbooks/zero-clutter-daemon-iac/PLAYBOOK.md` — Externalized-state Blue/Green compute slots and `systemd` timer IaC.
   - `skills/redact-gate/SKILL.md` — Three-Stage Outbound Redaction Gate & V9 IPI verifier.
