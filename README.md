@@ -38,10 +38,13 @@ Cross-harness agent skills, 3-Stage Outbound/Inbound OPSEC (`redact-gate` + `ver
     ├── PLAYBOOK_TEMPLATE.md                                 # Standard 3-section Playbook (Intent, Pitfalls, Verification Probes)
     ├── browser-enclaves/                                    # Dual-Slot Browser Enclaves, 1-Profile-Per-Connection & Headed noVNC Handoff
     ├── chief-of-staff/                                      # Sovereign Personal Agent / Chief of Staff + Out-of-Model Gate + tau-bench
+    ├── edge-cognitive-event-spine/                          # Tier 0 Edge Normalizer, 3-Tier Funnel, Quarantined Watches & Scoped Notifications
+    ├── exposure-gated-learning-engine/                      # Offline Walk-Forward Training, Microsecond Inference, 4-Rule Attribution & Autonomy Ladder
     ├── google-drive-para-and-pii-vault/                     # Zero-Root-Drift PARA Migration, Cloud Consolidation & Cryptomator PII Vault
     ├── host-infrastructure-and-telemetry/                   # Multi-Host Supervision, storagekitd Guard & 3-Tier Self-Healing
     ├── multi-model-credit-waterline/                        # Multi-Model Utility Routing & $100/mo GCP Credit Waterline Controller
     ├── plan-bound-mpa-and-secret-isolation/                 # Plan-Bound MPA (mpad), Off-Loop 3-Plane RW Adjudication & 4-UID Secret Isolation
+    ├── reconciliation-control-plane/                        # Single-Owner Arbitration, Epoch Fencing, Fly-by-Wire Safety Gate & API Anomaly Guard
     ├── recursive-self-improvement-and-memory-validation/    # Zero-Weight RSI Gates, Recall Firewalls & Swarm Verification Hints
     ├── unifi-security-hardening/                            # UniFi VLAN, Firewall & Relational SLO-4 Hardening
     ├── zero-clutter-daemon-iac/                             # Turnkey launchd/systemd Daemon IaC Compiler & Cross-Thread Leases
