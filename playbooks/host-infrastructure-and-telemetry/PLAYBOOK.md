@@ -75,6 +75,13 @@ This playbook standardizes the multi-host supervision model, capability heartbea
 - **Gotcha 5C (V8 Block-Comment Termination on Cron Expressions):** Writing a raw cron expression (`*/5 * * * *`) inside a JavaScript `/** ... */` JSDoc header prematurely closes the block comment at `*/`, causing V8 ES module upload (`PUT /workers/scripts/<name>`) to fail with `Uncaught SyntaxError: Unexpected token '*'`.
 - **Gotcha 5D (Zero-Subprocess `storagekitd` Mach Thread Counting via `libproc.dylib`):** Instead of spawning `ps -M <pid> | wc -l` every heartbeat tick, calling `libproc.proc_pidinfo(pid, PROC_PIDTASKINFO=4)` via Python `ctypes` reads Mach `pti_threadnum` in-process in `<0.1 ms` with zero child-process overhead (see `profiles/macos-proxmox-unifi/deploy_cloudflare_dms.py`).
 
+### Gotcha 6 (Antigravity SSD Write-Amplification & Runaway Log/WAL Churn — `#1641` / `#1486`)
+- **The Trap:** Always-on Antigravity hosts on soldered NVMe SSDs can silently burn terabytes of writes from three sources: (1) active `task-*.log` 1 Hz full-file rewrites (`antigravity-cli#1641`), (2) uncheckpointed orphan `conversations/*.db-wal` files (`antigravity-cli#1486`), and (3) unbounded daemon `.err.log` stderr growth (e.g. `vmalert` `remoteWrite` churn).
+- **The Solution:** Run a lightweight 5-minute SSD wear watchdog checking all three layers:
+  1. Flag active `task-*.log` files `>= 15 MiB` modified within `180s` (indicating ~15 MiB/s 1 Hz rewrite storms).
+  2. Reclaim orphan `conversations/*.db-wal` files (`>= 16 MiB` after `>= 30m` cold quiescence across `.db`, `-wal`, and `-shm`) via non-blocking SQLite `?mode=rw` URI `wal_checkpoint(TRUNCATE)` (so it never implicitly creates a deleted DB, capped at `3` reclaims/tick).
+  3. Cap daemon `*.err.log` files (`> 50 MiB`) using in-place `O_NOFOLLOW | O_NONBLOCK` + `flock(LOCK_NB)` tail-preserving `ftruncate` (keeping the latest `2 MiB` on a newline boundary so open `launchd`/`systemd` `O_APPEND` descriptors stay valid), and sample top host disk writers via zero-subprocess macOS `libSystem` `proc_pid_rusage` (`RUSAGE_INFO_V2`).
+
 ---
 
 ## 3. Pre-Flight & Post-Flight Verification Probes
