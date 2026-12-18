@@ -45,6 +45,10 @@ flowchart TD
 - **Invariant 4 (Anti-Drift Nightly Pattern Miner & Full-Table Privacy Guard):**
   - **Anti-Drift Nightly Miner:** Executes at most `1x/24h`, skips idle nights (`0` new raw events) at `$0.00`, enforces bounded delta inputs (`<= 60,000` chars / `~20,000` tokens, `<= 768` output tokens) under the central `LlmBudgetLedger`, and anchors **strictly** to raw provenance (`household_events`, `action_audit_log`, `decision_outcomes`) — **never** recursively summarizing prior LLM-promoted `temporal_facts`.
   - **Full-Table Privacy-Scope Guard:** Before any shared offline training export runs, assert across **every** table and nested row that zero rows contain restricted scopes (`user:*`, `adults`, `adult`, `admin`, `admin_only`, `private`) or encrypted columns (`payload_encrypted`, `content_encrypted`, `details_encrypted`).
+- **Invariant 5 (Closed-Loop Lifecycle Correlation Learning & 0-Token Linked-Checklist Seeding):**
+  - Train a zero-token offline NumPy L2 logistic correlator (with asymmetric-loss threshold optimization and per-category dwell IQR) on explicit user `merge` / `split` / `detach` / `undo` outcomes plus `>= 72h` **impression-gated** implicit confirmations (`impressions >= 1` and zero user reversals). Enforce automatic shadow-mode rollback whenever the rolling 14-day undo/detach rate exceeds `15%`.
+  - When enriching an existing fixed-length feature vector (e.g., adding container date-span overlap proximity or generic category-family affinity), **upgrade existing feature slots in-place** rather than appending collinear duplicate columns that invalidate historical `decision_outcomes` rows.
+  - Seed recurring checklist items across similar past lifecycle containers at zero LLM tokens using local 128-dim embeddings ranked by `similarity * frequency * keep_rate`, strictly scoped to checklists explicitly linked via `metadata_json.linked_list_name` so unrelated domain lists (like Groceries) never cross-contaminate container checklists.
 
 #### Runtime Config Keys (`~/.gemini/state/config.json`)
 
@@ -74,6 +78,8 @@ flowchart TD
 - **Gotcha 3 (Random K-Fold Leakage Inflating Offline Promotion Scores):** Shuffling time-series climate and routine events into random k-fold splits leaked adjacent-hour correlations into validation folds, falsely promoting overfit models. Enforcing chronological purged walk-forward splits with `walk_forward_days >= 14.0` prevented premature promotion.
 - **Gotcha 4 (Recursive Memory Collapse in Nightly Summarizers):** Feeding yesterday's LLM-generated pattern summaries back into tonight's prompt amplified phrasing drift and ungrounded generalizations. Anchoring strictly to raw event/audit/outcome rows and skipping `0`-event nights at `$0.00` keeps facts grounded and zero-waste.
 - **Gotcha 5 (Private Rows Sneaking Into Shared Datasets via Secondary Tables):** Checking `privacy_scope` only on the primary events table misses private notes or encrypted columns joined from secondary tables. Running a full-table defense-in-depth assertion across every exported collection blocks leakage at the trainer boundary.
+- **Gotcha 6 (ML Label Poisoning & "Zombie Re-Grouping" by Nightly Hygiene):** Treating unviewed auto-merges as positive labels poisons the correlator with self-reinforcing errors, while omitting pair-level `entity_detach_veto` checks causes nightly LLM hygiene passes to repeatedly re-group items the user explicitly detached. Require `>= 72h` + `>= 1` UI impression before implicit confirmation and check negative veto edges prior to every automated merge or group.
+- **Gotcha 7 (Collinear Feature Appends Breaking Historical Training Rows):** Appending overlapping date/category columns to a fixed-length feature vector silently drops older historical rows and adds multicollinearity. Upgrade existing feature semantics in-place and enforce vector-length parity tests across core and trainer.
 
 ---
 
@@ -108,3 +114,4 @@ python3 ~/.gemini/commons/skills/redact-gate/scripts/verify_skill_safety.py ~/.g
 - `playbooks/recursive-self-improvement-and-memory-validation/PLAYBOOK.md` — Zero-weight LLM coding-harness RSI gates and `[LENS]` recall firewalls (complementary to statistical behavioral learning here).
 - `playbooks/reconciliation-control-plane/PLAYBOOK.md` — Downstream `SafetyPolicyGate` and physical human-override yield enforcing safety over any learned `Auto` suggestion.
 - `playbooks/edge-cognitive-event-spine/PLAYBOOK.md` — Upstream Tier 0/1/2 funnel feeding clean raw provenance into the learning ledger.
+- `playbooks/unified-event-lifecycle-and-correlator/PLAYBOOK.md` — Lifecycle transitions, veto edges, and linked checklists driving closed-loop correlation learning.

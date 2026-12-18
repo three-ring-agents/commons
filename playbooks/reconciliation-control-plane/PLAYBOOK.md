@@ -52,6 +52,12 @@ flowchart TD
 - **Invariant 7 (Outbound SSRF & Generic OAuth Callback Hardening):**
   - **Outbound Fetchers:** Block loopback, link-local, RFC1918, IPv6 ULA (`fc00::/7`), CGNAT (`100.64.0.0/10`), and IPv4-mapped IPv6 addresses; pin the validated DNS IP on connect; disable auto-redirects (`redirect::Policy::none()`, re-validating every hop); and cap response payload bytes.
   - **Generic OAuth Callbacks (`/api/auth/{provider_id}/callback`):** Require authenticated admin session, single-use per-admin CSRF `state` + PKCE `code_verifier`, cross-endpoint isolation from unrelated auth callbacks, `code_verifier` stripping before token persistence, explicit `state` invalidation on `?error=` aborts, and `res.ok && res.connected` UI checks.
+- **Invariant 8 (Single Polyglot Policy Decision Point & Snapshot-Verified Manifests):**
+  - Keep **zero** duplicated policy tables in sidecar runtimes (e.g., Python). Pre-tool hooks and DOM/URL sanitization delegate fail-closed to core policy endpoints (`/api/internal/policy/{evaluate,sanitize}`).
+  - Generate and snapshot-verify **both** tool schemas (`tool_manifest.json`) and bidirectional RPC contracts (`sidecar_rpc_manifest.json`) in core and sidecar test suites, and test cross-boundary values (e.g., `auth_url` validator parity across backend and UI) through the consumer's validator.
+- **Invariant 9 (Circuit-Breaker Symmetry & Voice Satellite `seq` Fencing):**
+  - Any adapter that writes `auth_expired` or `rate_limited` to `provider_health` MUST call `check_gate` before retrying and clear health on successful recovery; local dedup blocks must never overwrite `auth_expired` or increment upstream `429` counters.
+  - Real-time ambient display mirroring from voice satellites (`listening` / `thinking` / `speaking` / `idle`) enforces monotonic `seq` fencing (dropping stale/out-of-order frames), kill-switch checks, `2s` timeout bulkheads, and `shared_only` offline privacy fallbacks.
 
 #### Runtime Config Keys (`~/.gemini/state/config.json`)
 
@@ -84,6 +90,10 @@ flowchart TD
 - **Gotcha 4 (Wi-Fi Sleep Flaps Triggering Away Scenes):** Mobile devices periodically drop Wi-Fi while charging at night, triggering false Away transitions and shutting off lights/climate. Adding `900s` (`15m`) departure hysteresis plus 2-poll arrival confirmation eliminated spurious flaps.
 - **Gotcha 5 (200 OK Login HTML Pages Wiping Local Cache):** Expired cloud sessions frequently return HTTP `200` with an HTML sign-in page or an empty JSON array `[]`. Without `ApiAnomalyGuard` checking content shape and guarding `0`-item sweeps when `>= 5` items existed, the next sync overwrote valid cached devices/events with empty state.
 - **Gotcha 6 (Leaked OAuth `state` on Aborted Consent Flows):** Returning early on `?error=access_denied` without deleting the single-use CSRF `state` record left stale pending auth states active. Always consume/invalidate the CSRF `state` row on both success and `?error=` paths.
+- **Gotcha 7 (Reserved SDK Parameter Name Collisions):** Defining a tool schema parameter named `tool_name` (or `self`, `cls`, `fn`) collided with the host SDK's internal `ToolRunner.execute` keyword arguments and failed only at live runtime. Assert real dispatch signatures and reject reserved parameter names in contract tests.
+- **Gotcha 8 (Circuit-Breaker Asymmetry & Local Dedup Poisoning `auth_expired`):** Adapters writing `auth_expired` without checking the gate before retrying triggered retry storms, while local dedup blocks overwrote `auth_expired` with spurious `rate_limited` health entries. Fast-fail `auth_expired` at the gate, isolate local dedup counters from upstream `429` tracking, and clear health strictly on real upstream recovery.
+- **Gotcha 9 (MCP Self-Taint Deadlock):** A safe, read-only local stdio MCP tool returning untrusted text tainted its own turn under Rule-of-Two policy and deadlocked follow-up tool calls. Add an explicit opt-in `allow_on_tainted_turn` flag scoped to vetted read-only local stdio servers rather than weakening the global taint guard.
+- **Gotcha 10 (OAuth "Testing" Mode 7-Day Expiry & Consumer Chat API Restriction):** Personal cloud OAuth consent screens left in `"Testing"` mode silently revoke refresh tokens every `7` days; publishing via basic Branding URLs unlocks long-lived tokens without requiring full app verification. Separately, consumer personal accounts cannot enable native Google Chat API Configuration tabs without a Workspace-backed project — plan browser-enclave fallbacks accordingly.
 
 ---
 
@@ -119,3 +129,5 @@ python3 ~/.gemini/commons/skills/redact-gate/scripts/verify_skill_safety.py ~/.g
 - `playbooks/plan-bound-mpa-and-secret-isolation/PLAYBOOK.md` — Out-of-loop plan-bound approvals (`mpad`) and 4-UID secret isolation.
 - `playbooks/zero-clutter-daemon-iac/PLAYBOOK.md` — Declarative daemon supervision and cross-thread lease discipline.
 - `playbooks/edge-cognitive-event-spine/PLAYBOOK.md` — Tier 0 edge normalization, quarantined watches, and scoped notification delivery.
+- `playbooks/unified-event-lifecycle-and-correlator/PLAYBOOK.md` — Generic stateful lifecycle engine, depth-1 containers, and household-only calendar rollups.
+- `playbooks/agentic-architecture-governance-and-fast-ci/PLAYBOOK.md` — Placement ratchets, auto-tightening baselines, and fast pre-push CI.

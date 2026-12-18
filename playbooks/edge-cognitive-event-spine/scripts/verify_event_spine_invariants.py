@@ -9,6 +9,8 @@ Zero external dependencies, zero network/LLM calls. Validates:
      clamps AutoIntent / EscalateToAgy down to SuggestIntent)
   3. Central pre-call LlmBudgetLedger caps ($1.00/day, 12 BG agent runs/day)
   4. Strict EventScope visibility matrix across Household, AdultsOnly, AdminOnly, User(id)
+  5. Durable push coalescing (merges rapid transitions until deliver_after_utc, deduplicates digests)
+  6. Scoped candidate ID allowlist on quarantined watch extracts
 """
 
 from __future__ import annotations
@@ -166,7 +168,36 @@ def main() -> int:
     assert not scope_visible("User:u1", adult)
     assert not scope_visible("User:u1", kiosk), "Shared kiosk/voice_bridge must not expose private User scope"
 
-    print("PASS: All 4 edge cognitive event spine invariants verified.")
+    # 5. Durable push coalescing (entity_uid, stage_key) window + digest dedup
+    coalesce_table: Dict[Tuple[str, str], Dict[str, object]] = {}
+
+    def enqueue_push(entity_uid: str, stage_key: str, digest: str, now_ts: int, window_s: int = 300) -> str:
+        key = (entity_uid, stage_key)
+        existing = coalesce_table.get(key)
+        if existing is not None:
+            if existing["last_digest"] == digest:
+                return "deduped_same_digest"
+            if now_ts < int(existing["deliver_after"]):  # type: ignore[arg-type]
+                existing["event_count"] = int(existing["event_count"]) + 1  # type: ignore[arg-type]
+                existing["last_digest"] = digest
+                return "coalesced"
+        coalesce_table[key] = {"event_count": 1, "deliver_after": now_ts + window_s, "last_digest": digest}
+        return "scheduled"
+
+    assert enqueue_push("ent-1", "transit", "sig-a", 1000) == "scheduled"
+    assert enqueue_push("ent-1", "transit", "sig-a", 1020) == "deduped_same_digest"
+    assert enqueue_push("ent-1", "transit", "sig-b", 1050) == "coalesced"
+    assert coalesce_table[("ent-1", "transit")]["event_count"] == 2
+    assert enqueue_push("ent-1", "transit", "sig-c", 1400) == "scheduled"
+
+    # 6. Scoped candidate ID allowlist on quarantined watch extracts
+    def accept_watch_attach(target_parent_uid: str, allowed_ids: set[str]) -> bool:
+        return target_parent_uid in allowed_ids
+
+    assert accept_watch_attach("ent-1", {"ent-1", "ent-2"})
+    assert not accept_watch_attach("cross-scope-or-hallucinated", {"ent-1", "ent-2"})
+
+    print("PASS: All 6 edge cognitive event spine invariants verified.")
     return 0
 
 

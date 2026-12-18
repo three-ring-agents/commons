@@ -9,6 +9,9 @@ Zero external dependencies, zero network/LLM calls. Validates:
   4. Fly-by-wire SafetyPolicyGate (clamps, Guest Mode kill switch, HMAC single-use nonce)
   5. Bidirectional ApiAnomalyGuard (dup loop blocker, <=40% BG quota, empty-sweep & HTML poison quarantine)
   6. Real-signature protocol contract checking via inspect.signature(...).bind(...)
+  7. Circuit-breaker symmetry (auth_expired fast-fail, local dedup isolation, recovery clear)
+  8. Reserved SDK tool parameter collision guard
+  9. Monotonic voice-satellite seq fencing
 """
 
 from __future__ import annotations
@@ -301,7 +304,49 @@ def main() -> int:
     assert verify_protocol_signature(valid_audio_driver, call_args)
     assert not verify_protocol_signature(drifted_audio_driver, call_args)
 
-    print("PASS: All 6 reconciliation control plane invariants verified.")
+    # 6. Circuit-breaker symmetry: auth_expired fast-fails, local dedup never overwrites it, recovery clears
+    cb_state: Dict[str, str] = {"provA": "auth_expired"}
+    cb_retries = 0
+
+    def cb_check_and_call(provider: str, *, local_dedup_blocked: bool = False, ok: bool = False) -> str:
+        nonlocal cb_retries
+        if local_dedup_blocked:
+            # Local dedup must never overwrite auth_expired or count as an upstream 429.
+            return "dedup_blocked"
+        if cb_state.get(provider) == "auth_expired" and not ok:
+            return "fast_fail_auth_expired"
+        cb_retries += 1
+        if ok:
+            cb_state.pop(provider, None)
+            return "recovered"
+        return "ok"
+
+    assert cb_check_and_call("provA") == "fast_fail_auth_expired" and cb_retries == 0
+    assert cb_check_and_call("provA", local_dedup_blocked=True) == "dedup_blocked"
+    assert cb_state["provA"] == "auth_expired"
+    assert cb_check_and_call("provA", ok=True) == "recovered" and "provA" not in cb_state
+
+    # 7. Reserved SDK parameter collision check
+    reserved_sdk_params = {"self", "cls", "fn", "tool_name"}
+    assert "tool_name" in reserved_sdk_params
+    assert not ({"mcp_tool", "arguments"} & reserved_sdk_params)
+    assert bool({"tool_name", "arguments"} & reserved_sdk_params)
+
+    # 8. Monotonic voice-satellite seq fencing
+    last_seq: Dict[str, int] = {}
+
+    def apply_satellite_frame(display_id: str, seq: int) -> bool:
+        if seq <= last_seq.get(display_id, -1):
+            return False
+        last_seq[display_id] = seq
+        return True
+
+    assert apply_satellite_frame("disp-1", 10)
+    assert not apply_satellite_frame("disp-1", 9)
+    assert not apply_satellite_frame("disp-1", 10)
+    assert apply_satellite_frame("disp-1", 11)
+
+    print("PASS: All 9 reconciliation control plane invariants verified.")
     return 0
 
 

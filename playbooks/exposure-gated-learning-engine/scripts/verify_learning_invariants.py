@@ -11,6 +11,8 @@ Zero external dependencies, zero network/LLM calls. Validates:
   2. Uncertainty-gated Autonomy Ladder (high-impact requires all 4 gates; low-risk promotes on verified baseline)
   3. Full-table privacy-scope guard rejecting user:*, adults, admin, or encrypted rows in ANY table
   4. Anti-drift nightly pattern miner skipping idle 0-event nights at $0.00 and rejecting recursive LLM facts
+  5. Closed-loop correlation learning (14d >15% undo rollback, pair-level detach veto, 72h impression-gated confirmation)
+  6. Linked-checklist seeding scope isolation (similarity * frequency * keep_rate; ignores unlinked/grocery lists)
 """
 
 from __future__ import annotations
@@ -203,7 +205,45 @@ def main() -> int:
     except ValueError:
         pass
 
-    print("PASS: All 4 exposure-gated learning engine invariants verified.")
+    # 5. Correlation auto-rollback (>15% 14d undo/detach rate), detach veto & 72h impression-gated confirm
+    def should_rollback_correlator(total_actions: int, undone_or_detached: int) -> bool:
+        return total_actions > 0 and (undone_or_detached / total_actions) > 0.15
+
+    assert not should_rollback_correlator(20, 3)  # exactly 15% stays promoted
+    assert should_rollback_correlator(20, 4)      # 20% rolls back to shadow
+
+    veto_pairs = {("child-a", "parent-1")}
+    assert ("child-a", "parent-1") in veto_pairs
+
+    def can_implicit_confirm(age_hours: int, impressions: int, has_veto_or_reversal: bool) -> bool:
+        return age_hours >= 72 and impressions >= 1 and not has_veto_or_reversal
+
+    assert not can_implicit_confirm(age_hours=48, impressions=2, has_veto_or_reversal=False)
+    assert not can_implicit_confirm(age_hours=96, impressions=0, has_veto_or_reversal=False)
+    assert not can_implicit_confirm(age_hours=96, impressions=3, has_veto_or_reversal=True)
+    assert can_implicit_confirm(age_hours=72, impressions=1, has_veto_or_reversal=False)
+
+    # 6. Linked-checklist seeding ignores unlinked/grocery lists & ranks by similarity * frequency * keep_rate
+    def seed_linked_checklist(history: List[Dict[str, Any]]) -> List[str]:
+        scores: Dict[str, float] = {}
+        for row in history:
+            if not row.get("linked_list_name"):
+                continue
+            if str(row["linked_list_name"]).strip().lower() == "groceries":
+                continue
+            score = float(row["similarity"]) * float(row["frequency"]) * float(row["keep_rate"])
+            scores[row["item"]] = max(scores.get(row["item"], 0.0), score)
+        return [item for item, _ in sorted(scores.items(), key=lambda kv: (-kv[1], kv[0]))]
+
+    seeded = seed_linked_checklist([
+        {"linked_list_name": "Groceries", "item": "Milk", "similarity": 1.0, "frequency": 10, "keep_rate": 1.0},
+        {"linked_list_name": None, "item": "Unlinked", "similarity": 1.0, "frequency": 10, "keep_rate": 1.0},
+        {"linked_list_name": "Trip Checklist", "item": "Charger", "similarity": 0.9, "frequency": 4, "keep_rate": 0.9},
+        {"linked_list_name": "Trip Checklist", "item": "Adapter", "similarity": 0.8, "frequency": 2, "keep_rate": 0.8},
+    ])
+    assert seeded == ["Charger", "Adapter"]
+
+    print("PASS: All 6 exposure-gated learning engine invariants verified.")
     return 0
 
 

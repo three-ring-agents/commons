@@ -49,6 +49,10 @@ flowchart TD
 - **Invariant 4 (Canonical Decision Vocabulary & Scoped Cross-Surface Routing):**
   - Unify triage outputs into six explicit levels: `NoOp | AmbientPill | TodayCard | SuggestIntent | AutoIntent | EscalateToAgy`.
   - Enforce server-side `EventScope` filtering (`Household`, `AdultsOnly`, `AdminOnly`, `User(id)`) across every SSE stream (`/api/events`), Web Push subscription, and ambient display surface—paired with RAII SSE connection limits (`MAX_SSE_GLOBAL = 64`, `MAX_SSE_PER_USER = 16`), non-blocking slow-client eviction, and local quiet-hours suppression.
+  - Keep all waterline spend/call/run caps in **one configurable source of truth** (e.g., `[safety_budgets]` / `SafetyBudgetsConfig::default()`), never hardcoded across scattered callers or duplicated in prose documentation.
+- **Invariant 5 (Durable SQLite Push Coalescing & Scoped Stage-2 Candidate Allowlisting):**
+  - Persist outbound push coalescing state in SQLite (`deliver_after_utc`, `push_tag`, `last_digest`) keyed by `(entity_uid, stage_key)` so bursty transitions merge cleanly across process restarts without notification storms.
+  - When Quarantined Watch Extractors match or attach updates to existing entities, pass only a capped, `privacy_scope`-filtered compact candidate list and validate any LLM-returned target ID strictly against that allowlist (rejecting hallucinated or cross-scope IDs fail-closed).
 
 #### Runtime Config Keys (`~/.gemini/state/config.json`)
 
@@ -81,6 +85,8 @@ flowchart TD
 - **Gotcha 2 (Unscoped WebPush / Ambient Wall Display Leaks):** Passing notifications through a global broadcast channel without matching `EventScope` against the subscriber's user ID and role risked leaking admin/private alerts onto shared wall displays or non-admin phones. Scope every SSE frame and WebPush dispatch by `(EventScope, member.role, member.id)`.
 - **Gotcha 3 (Indirect Prompt Injection via Un-Tainted Watch Extracts):** Forwarding extracted watch titles/notes directly into the main agent loop with `AutoIntent` enabled allows crafted sender subjects/excerpts to trigger side-effect tools. Enforcing zero-tool extraction + immediate raw-prose disposal + hard `tainted -> SuggestIntent` clamping breaks the lethal trifecta by construction.
 - **Gotcha 4 (Legacy Schedulers Bypassing Cost Caps):** Adding a central `LlmBudgetLedger` on the new event spine still left legacy background pollers and nightly summarizers unthrottled until every background AI caller was routed through the exact same pre-call ledger check.
+- **Gotcha 5 (Thinking-Token Budgets Truncating Briefings & Tool-Exhaustion Dead Ends):** Reasoning/thinking budgets silently consumed the output-token limit on structured briefings, truncating delivered summaries mid-sentence. Disable thinking budgets on deterministic structured synthesis, validate completeness before delivery, and add a bounded tool-exhaustion synthesis fallback when agents hit step caps.
+- **Gotcha 6 (Unvalidated Target IDs in Quarantined Watch Extracts):** Allowing an untrusted extracted payload to emit an arbitrary `target_parent_uid` creates an indirect prompt-injection tampering vector against unrelated or cross-scope entities. Enforce strict allowlist membership against the exact scoped candidate IDs supplied to that extraction call.
 
 ---
 
@@ -116,3 +122,4 @@ python3 ~/.gemini/commons/skills/redact-gate/scripts/verify_skill_safety.py ~/.g
 - `playbooks/multi-model-credit-waterline/PLAYBOOK.md` — Quota waterline governance and `<= 10%` proactive background caps.
 - `playbooks/chief-of-staff/PLAYBOOK.md` — Out-of-model action gate and `PROVENANCE=EXTERNAL_UNTRUSTED` isolation.
 - `playbooks/reconciliation-control-plane/PLAYBOOK.md` — Actuator arbitration and fly-by-wire `SafetyPolicyGate` downstream of the spine.
+- `playbooks/unified-event-lifecycle-and-correlator/PLAYBOOK.md` — Downstream generic stateful entity engine consuming quarantined watch extracts and push coalescing.

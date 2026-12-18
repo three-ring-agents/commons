@@ -36,6 +36,7 @@ Cross-harness agent skills, 3-Stage Outbound/Inbound OPSEC (`redact-gate` + `ver
 │   └── macos-proxmox-unifi/                 # Apple Silicon Mac mini + Proxmox VE LXC + Cloudflare Workers Edge DMS
 └── playbooks/
     ├── PLAYBOOK_TEMPLATE.md                                 # Standard 3-section Playbook (Intent, Pitfalls, Verification Probes)
+    ├── agentic-architecture-governance-and-fast-ci/         # Responsibility-First Rules, Auto-Tightening Baselines & Fast Pre-Push CI
     ├── browser-enclaves/                                    # Dual-Slot Browser Enclaves, 1-Profile-Per-Connection & Headed noVNC Handoff
     ├── chief-of-staff/                                      # Sovereign Personal Agent / Chief of Staff + Out-of-Model Gate + tau-bench
     ├── edge-cognitive-event-spine/                          # Tier 0 Edge Normalizer, 3-Tier Funnel, Quarantined Watches & Scoped Notifications
@@ -47,6 +48,7 @@ Cross-harness agent skills, 3-Stage Outbound/Inbound OPSEC (`redact-gate` + `ver
     ├── reconciliation-control-plane/                        # Single-Owner Arbitration, Epoch Fencing, Fly-by-Wire Safety Gate & API Anomaly Guard
     ├── recursive-self-improvement-and-memory-validation/    # Zero-Weight RSI Gates, Recall Firewalls & Swarm Verification Hints
     ├── unifi-security-hardening/                            # UniFi VLAN, Firewall & Relational SLO-4 Hardening
+    ├── unified-event-lifecycle-and-correlator/              # Generic Entity Engine, Depth-1 Containers, 2-Stage Correlator & Nightly Hygiene
     ├── zero-clutter-daemon-iac/                             # Turnkey launchd/systemd Daemon IaC Compiler & Cross-Thread Leases
     └── zero-port-poppy-identity/                            # Zero-Port Personal Agent Protocol (Poppy v1.0) Federation & 7-Point Audit
 ```
