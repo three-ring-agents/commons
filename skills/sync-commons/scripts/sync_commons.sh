@@ -77,8 +77,10 @@ PY
 
 ensure_commons_git_repo() {
   mkdir -p "$COMMONS_DIR"
-  rm -rf "$COMMONS_DIR/.git" 2>/dev/null || true
   if [ "$IS_CLOUD_VM" -eq 1 ]; then
+    if [ "$GIT_WORK_DIR" != "$COMMONS_DIR" ]; then
+      rm -rf "$COMMONS_DIR/.git" 2>/dev/null || true
+    fi
     if [ ! -d "$GIT_WORK_DIR/.git" ]; then
       rm -rf "$GIT_WORK_DIR"
       if [ -f "$COMMONS_DIR/$BUNDLE_NAME" ]; then
@@ -98,6 +100,8 @@ ensure_commons_git_repo() {
   else
     if [ ! -d "$GIT_WORK_DIR/.git" ]; then
       git -C "$GIT_WORK_DIR" init -b main >/dev/null
+      git -C "$GIT_WORK_DIR" remote add origin "https://github.com/$COMMONS_GITHUB_REPO.git" 2>/dev/null || true
+    elif ! git -C "$GIT_WORK_DIR" remote get-url origin >/dev/null 2>&1; then
       git -C "$GIT_WORK_DIR" remote add origin "https://github.com/$COMMONS_GITHUB_REPO.git" 2>/dev/null || true
     fi
   fi
