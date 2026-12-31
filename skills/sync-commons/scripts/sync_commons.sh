@@ -72,7 +72,7 @@ for r, dirs, files in os.walk(src_root):
             continue
         sf = os.path.join(r, f)
         df = os.path.join(target_dir, f)
-        if os.path.realpath(sf) == os.path.realpath(df):
+        if os.path.exists(df) and os.path.samefile(sf, df):
             continue
         with open(sf, "rb") as rf, open(df, "wb") as wf:
             wf.write(rf.read())
