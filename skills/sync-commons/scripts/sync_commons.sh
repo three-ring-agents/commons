@@ -59,6 +59,8 @@ copy_commons_safe() {
   python3 - "$1" "$2" <<'PY'
 import os, sys
 src_root, dst_root = sys.argv[1], sys.argv[2]
+if os.path.realpath(src_root) == os.path.realpath(dst_root):
+    sys.exit(0)
 skip_dirs = {".git", "__pycache__"}
 for r, dirs, files in os.walk(src_root):
     dirs[:] = [d for d in dirs if d not in skip_dirs]
@@ -70,6 +72,8 @@ for r, dirs, files in os.walk(src_root):
             continue
         sf = os.path.join(r, f)
         df = os.path.join(target_dir, f)
+        if os.path.realpath(sf) == os.path.realpath(df):
+            continue
         with open(sf, "rb") as rf, open(df, "wb") as wf:
             wf.write(rf.read())
 PY
@@ -79,16 +83,18 @@ ensure_commons_git_repo() {
   mkdir -p "$COMMONS_DIR"
   if [ "$IS_CLOUD_VM" -eq 1 ]; then
     local canon_commons canon_work
-    canon_commons="$(cd "$COMMONS_DIR" && pwd -P)"
+    canon_commons="$(CDPATH="" cd "$COMMONS_DIR" && pwd -P)"
     canon_work=""
     if [ -d "$GIT_WORK_DIR" ]; then
-      canon_work="$(cd "$GIT_WORK_DIR" && pwd -P)"
+      canon_work="$(CDPATH="" cd "$GIT_WORK_DIR" && pwd -P)"
     fi
     if [ -z "$canon_work" ] || [ "$canon_work" != "$canon_commons" ]; then
       rm -rf "$COMMONS_DIR/.git" 2>/dev/null || true
     fi
     if [ ! -e "$GIT_WORK_DIR/.git" ]; then
-      rm -rf "$GIT_WORK_DIR"
+      if [ -z "$canon_work" ] || [ "$canon_work" != "$canon_commons" ]; then
+        rm -rf "$GIT_WORK_DIR"
+      fi
       if [ -f "$COMMONS_DIR/$BUNDLE_NAME" ]; then
         cp /dev/null /tmp/commons-init.bundle 2>/dev/null || true
         cat "$COMMONS_DIR/$BUNDLE_NAME" > /tmp/commons-init.bundle
