@@ -78,10 +78,16 @@ PY
 ensure_commons_git_repo() {
   mkdir -p "$COMMONS_DIR"
   if [ "$IS_CLOUD_VM" -eq 1 ]; then
-    if [ "$GIT_WORK_DIR" != "$COMMONS_DIR" ]; then
+    local canon_commons canon_work
+    canon_commons="$(cd "$COMMONS_DIR" && pwd -P)"
+    canon_work=""
+    if [ -d "$GIT_WORK_DIR" ]; then
+      canon_work="$(cd "$GIT_WORK_DIR" && pwd -P)"
+    fi
+    if [ -z "$canon_work" ] || [ "$canon_work" != "$canon_commons" ]; then
       rm -rf "$COMMONS_DIR/.git" 2>/dev/null || true
     fi
-    if [ ! -d "$GIT_WORK_DIR/.git" ]; then
+    if [ ! -e "$GIT_WORK_DIR/.git" ]; then
       rm -rf "$GIT_WORK_DIR"
       if [ -f "$COMMONS_DIR/$BUNDLE_NAME" ]; then
         cp /dev/null /tmp/commons-init.bundle 2>/dev/null || true
@@ -89,7 +95,7 @@ ensure_commons_git_repo() {
         git clone /tmp/commons-init.bundle "$GIT_WORK_DIR" >/dev/null 2>&1 || true
         rm -f /tmp/commons-init.bundle
       fi
-      if [ ! -d "$GIT_WORK_DIR/.git" ]; then
+      if [ ! -e "$GIT_WORK_DIR/.git" ]; then
         mkdir -p "$GIT_WORK_DIR"
         git -C "$GIT_WORK_DIR" init -b main >/dev/null
       fi
@@ -98,7 +104,7 @@ ensure_commons_git_repo() {
     fi
     copy_commons_safe "$COMMONS_DIR" "$GIT_WORK_DIR"
   else
-    if [ ! -d "$GIT_WORK_DIR/.git" ]; then
+    if [ ! -e "$GIT_WORK_DIR/.git" ]; then
       git -C "$GIT_WORK_DIR" init -b main >/dev/null
       git -C "$GIT_WORK_DIR" remote add origin "https://github.com/$COMMONS_GITHUB_REPO.git" 2>/dev/null || true
     elif ! git -C "$GIT_WORK_DIR" remote get-url origin >/dev/null 2>&1; then
@@ -108,7 +114,7 @@ ensure_commons_git_repo() {
 }
 
 sync_git_to_commons_dir() {
-  if [ "$IS_CLOUD_VM" -eq 1 ] && [ -d "$GIT_WORK_DIR/.git" ]; then
+  if [ "$IS_CLOUD_VM" -eq 1 ] && [ -e "$GIT_WORK_DIR/.git" ]; then
     copy_commons_safe "$GIT_WORK_DIR" "$COMMONS_DIR"
     if git -C "$GIT_WORK_DIR" rev-parse --verify HEAD >/dev/null 2>&1; then
       git -C "$GIT_WORK_DIR" bundle create "/tmp/$BUNDLE_NAME" --all
